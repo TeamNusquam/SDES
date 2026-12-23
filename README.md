@@ -1,2 +1,2 @@
-Open the html and plug in your FM-1. Tested on the old chip model. Should hopefully be safe for the newer version too, but I can't guarantee it from my end. 
+Open the html and plug in your FM-1, load the firmware.fwsc file into the thing at the bottom portion of the page (it should load by itself if it's in a subfolder called firmware, but I'm new here and still trying to figure out how to make a subfolder, please laugh at me). Tested on the old chip model. Should hopefully be safe for the newer version too, but I can't guarantee it from my end. 
 This is a work in progress. Source code coming when the planned functionality is implemented. 
