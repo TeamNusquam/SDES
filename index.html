@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDES tool</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --bg:#14151a; --card:#1d1f27; --line:#2d303b; --text:#e6e6ec; --dim:#9a9db0; --acc:#ff4d4d; --acc2:#ff8a8a; --ok:#7ed492; --warn:#ffcf5c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, sans-serif; }
+  header { padding:22px 24px 10px; max-width:1120px; margin:0 auto; }
+  header h1 { margin:0; font-size:22px; letter-spacing:.5px; } header h1 span { color:var(--acc); }
+  header p { margin:4px 0 0; color:var(--dim); }
+  main { max-width:1120px; margin:0 auto; padding:0 24px 60px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:16px 0; }
+  section h2 { margin:0 0 8px; font-size:16px; } section h2 small { color:var(--dim); font-weight:normal; }
+  button { background:#2a2d3a; color:var(--text); border:1px solid #3b3f50; border-radius:6px; padding:6px 12px; font:inherit; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--acc2); } button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; } button.danger:hover:not(:disabled) { border-color:var(--acc); color:var(--acc2); }
+  input[type=text], input[type=number], select { background:#14151a; color:var(--text); border:1px solid #3b3f50; border-radius:5px; padding:4px 6px; font:inherit; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; } th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { color:var(--dim); font-weight:normal; font-size:13px; } td.num { color:var(--dim); width:34px; } td.r { text-align:right; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:6px 0; } .dim { color:var(--dim); } .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--acc2); }
+  .bar { height:8px; background:#14151a; border-radius:4px; overflow:hidden; border:1px solid var(--line); width:220px; } .bar i { display:block; height:100%; background:var(--acc); }
+  .bar.over i { background:var(--warn); } progress { width:100%; height:12px; }
+  pre#log { background:#0f1015; border:1px solid var(--line); border-radius:8px; padding:10px; max-height:200px; overflow:auto; color:var(--dim); font-size:12px; white-space:pre-wrap; }
+  label.opt { display:inline-flex; gap:6px; align-items:center; margin-right:12px; } .steps { margin:4px 0 0 18px; padding:0; color:var(--dim); } .steps li { margin:2px 0; }
+  .note { border-left:3px solid var(--warn); padding:4px 10px; margin:8px 0; color:var(--text); background:#2a2618; }
+  td.nw { white-space:nowrap; } dialog { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:16px 18px; width:min(900px, 94vw); } dialog::backdrop { background:#000a; } td.acts button { padding:3px 8px; } .small { font-size:13px; } a { color:var(--acc2); }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>SDES</span> tool</h1>
+  <p>Songs and samples for the Super Duper Entertaining Sequencer on the M-VAVE FM-1, and installing the firmware. Everything stays in your browser.</p>
+</header>
+<main>
+
+<section id="s-conn">
+  <h2>1. The FM-1</h2>
+  <div class="row"><button id="connect" class="primary">Connect</button><span id="conn-status" class="dim">Not connected.</span></div>
+  <ol class="steps small">
+    <li>Plug the FM-1 into this computer with a data cable (Chrome or Edge, and this page opened from <code>localhost</code> or https).</li>
+    <li>On the FM-1 press <b>SAVE</b>: it shows <b>USB TRANSFER</b>. Press Connect here, and allow MIDI with SysEx when the browser asks.</li>
+    <li>When you are done, press SAVE or HOME on the FM-1. (Installing the firmware needs no transfer mode.)</li>
+  </ol>
+</section>
+
+<section id="s-cart">
+  <h2>2. The cartridge <small>songs and samples</small></h2>
+  <div class="row">
+    <button id="read" disabled>Read from the FM-1</button>
+    <button id="open">Open a file…</button><input id="open-file" type="file" accept=".sdes" hidden>
+    <button id="save-file" disabled>Save a file…</button>
+    <button id="write" class="primary" disabled>Write to the FM-1</button>
+    <label class="opt small dim"><input type="checkbox" id="backup" checked> save a backup of the FM-1's cartridge first</label>
+  </div>
+  <progress id="xbar" value="0" max="100" hidden></progress>
+  <div id="cart-msg" class="dim small">Read the cartridge from the FM-1, or open a file saved before.</div>
+  <div id="cart" hidden>
+    <div class="row small dim">
+      <span>Samples <b id="u-samples">0</b> / 60 KB</span><div class="bar" id="b-samples"><i></i></div>
+      <span>Flash <b id="u-flash">0</b> / 57 sectors</span><div class="bar" id="b-flash"><i></i></div>
+    </div>
+    <h2 style="margin-top:14px">Samples</h2>
+    <table id="t-samples"><thead><tr><th>#</th><th>Name</th><th>Length</th><th>Rate (Hz)</th><th>Size</th><th>Loop</th><th>Root note</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:12px">
+      <b class="small">Add samples from WAV files</b>
+      <button id="add">Choose WAV files…</button><input id="add-file" type="file" accept=".wav,audio/wav" multiple hidden>
+      <b class="small" style="margin-left:14px">or SNES sounds</b>
+      <button id="add-snes">BRR, SPC or game ROM…</button><input id="snes-file" type="file" accept=".brr,.spc,.sfc,.smc,.bin,.rom" hidden>
+    </div>
+    <div class="note small"><b>ROM import is experimental</b> and less reliable than SPC import: a ROM does not say where a sample loops (looped samples come in looping from the start), some candidates are short clicks or junk, and not everything is found. An <b>.spc</b> of the same game gives the samples with their real loop points.</div>
+    <div class="row small">
+      <label class="opt">Sample rate <select id="o-rate"><option value="0">keep (up to 32 kHz)</option><option value="32000">32 kHz</option><option value="22050">22.05 kHz</option><option value="16000" selected>16 kHz</option><option value="11025">11.025 kHz</option><option value="8000">8 kHz</option></select></label>
+      <label class="opt"><input type="checkbox" id="o-norm" checked> normalize</label>
+      <label class="opt">Loop <select id="o-loop"><option value="none">none</option><option value="all">the whole sample</option></select></label>
+      <label class="opt">Root note <input id="o-root" type="number" min="0" max="127" value="60" style="width:64px"> <span id="o-rootn" class="dim">C4</span></label>
+    </div>
+    <div class="dim small">Lower rates make smaller samples (the SNES way). The root note is the note the sample plays at its own pitch: 60 is C4, the middle of the keyboard. The names are capitals, digits and a few marks, 8 at most.</div>
+    <h2 style="margin-top:18px">Songs <small>they all share the samples; a song refers to a sample by its number</small></h2>
+    <table id="t-songs"><thead><tr><th>#</th><th>Song</th><th></th></tr></thead><tbody></tbody></table>
+    <input id="song-file" type="file" accept=".sdsong" hidden>
+  </div>
+</section>
+
+<dialog id="found">
+  <h2 id="found-title" style="margin-top:0">Found</h2>
+  <div id="found-note" class="dim small"></div>
+  <div class="row small"><label class="opt">Plays at <input id="f-rate" type="number" min="2000" max="32000" value="32000" style="width:80px"> Hz</label>
+    <label class="opt">Root note <input id="f-root" type="number" min="0" max="127" value="60" style="width:60px"></label>
+    <span class="dim">SNES samples carry no pitch: 32000 Hz plays them at their recorded speed; change the rate afterwards in the list if the pitch is wrong.</span></div>
+  <div style="max-height:46vh; overflow:auto"><table id="t-found"><thead><tr><th></th><th>Name</th><th>Where</th><th>Length</th><th>Loop</th><th>Looks like</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="row"><button id="found-add" class="primary">Add the ticked ones</button><button id="found-close">Close</button><label class="opt small dim" id="f-short-l" hidden>shortest sample <select id="f-min"><option value="16">16 blocks</option><option value="8">8 blocks</option><option value="32">32 blocks</option></select></label></div>
+</dialog>
+
+<section id="s-inst">
+  <h2>3. Install the firmware <small>no transfer mode needed</small></h2>
+  <div class="row"><label>Package: <input id="fw-file" type="file" accept=".fwsc"></label> <span id="fw-info" class="dim small"></span></div>
+  <div class="row"><button id="fw-go" class="primary" disabled>Install</button></div>
+  <progress id="fbar" value="0" max="100"></progress>
+  <div id="fw-status" class="dim small">Choose the <code>.fwsc</code> package your build made (<code>build/sdes.fwsc</code>).</div>
+  <div class="note small">This replaces the FM-1's firmware. If an install is interrupted, the FM-1 stays in update mode until it is finished: replug the cable and press Install again. If it no longer starts, recovering it needs a Transporter (see the community wiki). This is a field-testing firmware without any warranty (GPL-3.0). Before installing, save your cartridge to a file above if the FM-1 already runs SDES.</div>
+  <details class="small"><summary>Return to the official V15</summary>
+    <div class="row"><label>Official <code>FM-1.fwsc</code>: <input id="stock-file" type="file" accept=".fwsc"></label> <span id="stock-info" class="dim"></span></div>
+    <div class="row"><label class="opt"><input type="checkbox" id="stock-ok"> I saved my cartridge to a file (the official firmware cannot open SDES music)</label></div>
+    <div class="row"><button id="stock-go" disabled>Return to official V15</button></div>
+    <div class="dim">Get the official V15 from M-VAVE; the browser checks it locally and sends it nowhere.</div>
+    <div class="dim" id="stock-hint" hidden>When the latest SDES firmware on this page needs your official file to build its package, choose it here once: it is kept in this browser only.</div>
+  </details>
+</section>
+
+<section><h2>Log</h2><pre id="log"></pre></section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
